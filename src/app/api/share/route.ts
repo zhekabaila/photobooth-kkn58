@@ -1,12 +1,48 @@
-import { stripFileName } from "@/lib/download";
 import { publicOrigin } from "@/lib/server/public-origin";
-import { createStrip, MAX_STRIP_BYTES } from "@/lib/server/strip-store";
+import {
+  createStrip,
+  isBlobMode,
+  MAX_STRIP_BYTES,
+} from "@/lib/server/strip-store";
 
 /**
- * Simpan strip untuk dibagikan 24 jam.
+ * Info penyimpanan untuk klien:
+ * - `blob`  → browser unggah langsung ke Vercel Blob (serverless tanpa disk).
+ * - `local` → PNG dikirim ke route ini dan disimpan di SQLite laptop.
+ * `origin` dipakai untuk menyusun link supaya `localhost` tetap bisa di-scan HP.
+ */
+export async function GET(request: Request) {
+  return Response.json({
+    mode: isBlobMode() ? "blob" : "local",
+    maxBytes: MAX_STRIP_BYTES,
+    origin: publicOrigin(request),
+  });
+}
+
+/**
+ * Simpan strip untuk dibagikan 24 jam (mode lokal/SQLite).
  * Body = PNG mentah dari canvas, bukan multipart/form-data.
+ * Di Vercel, file diunggah langsung ke Blob lewat `/api/share/upload`
+ * karena body request function dibatasi ±4,5 MB.
  */
 export async function POST(request: Request) {
+  if (isBlobMode()) {
+    return Response.json(
+      { error: "Mode Blob memakai unggah langsung dari browser." },
+      { status: 409 },
+    );
+  }
+
+  if (process.env.VERCEL) {
+    return Response.json(
+      {
+        error:
+          "Penyimpanan share belum disiapkan. Hubungkan Vercel Blob ke project ini.",
+      },
+      { status: 503 },
+    );
+  }
+
   const type = request.headers.get("content-type") ?? "";
   if (!type.startsWith("image/png")) {
     return Response.json(
@@ -40,8 +76,7 @@ export async function POST(request: Request) {
     );
   }
 
-  const now = Date.now();
-  const meta = createStrip(png, stripFileName(new Date(now)), now);
+  const meta = await createStrip(png);
 
   return Response.json({
     id: meta.id,

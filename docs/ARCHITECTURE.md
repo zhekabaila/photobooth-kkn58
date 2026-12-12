@@ -8,14 +8,16 @@ src/
   app/
     page.tsx            booth
     s/[id]/page.tsx     halaman strip untuk HP peserta
-    api/share/route.ts  POST simpan strip
+    api/share/route.ts  GET mode penyimpanan, POST simpan strip (SQLite)
+    api/share/upload/   POST token unggah langsung ke Vercel Blob
     api/share/[id]/     GET PNG (+ ?download=1), GET qr
   components/
     booth/       Booth.tsx, BoothSettings, CaptureScreen, ReviewScreen, ResultScreen, ShareLinkCard
     ui/          Button, Card, Sticker, Toggle
   hooks/         useCamera.ts, useCountdown.ts, useIdleReset.ts
-  lib/           booth-reducer.ts, capture.ts, render-strip.ts, download.ts, share.ts
-  lib/server/    strip-store.ts (SQLite), public-origin.ts (IP LAN)
+  lib/           booth-reducer.ts, capture.ts, render-strip.ts, download.ts, share.ts,
+                 strip-id.ts (aturan id & TTL, aman di browser)
+  lib/server/    strip-store.ts (SQLite / Vercel Blob), public-origin.ts (IP LAN)
   config/        event.ts, frame.ts, themes.ts
 public/          logo-kkn58.png
 data/            photobooth.db (dibuat saat dipakai, tidak di-commit)
@@ -84,25 +86,38 @@ export const EVENT = {
 ```
 
 ## Bagikan 24 jam (`/api/share`, `/s/<id>`)
-Server yang sama dengan booth (`npm start`), bukan layanan luar.
+Dua mode penyimpanan, dipilih otomatis dari environment:
 
-1. `ResultScreen` → **Buat link & QR** memanggil `POST /api/share` dengan body
-   PNG mentah dari canvas pratinjau.
-2. Server menyimpan PNG di SQLite (`data/photobooth.db`, tabel `strips`) dengan
-   id acak 12 karakter dan `expires_at = now + 24 jam`, lalu mengembalikan
-   `{ id, url, filename, expiresAt }`.
-3. `GET /api/share/<id>` mengirim PNG (`?download=1` menambah
+| Mode | Aktif saat | Isi strip | Umur link |
+| --- | --- | --- | --- |
+| `local` | tidak ada `BLOB_READ_WRITE_TOKEN` | SQLite `data/photobooth.db` | selama `npm start` jalan |
+| `blob` | `BLOB_READ_WRITE_TOKEN` ada (Vercel) | Vercel Blob `strips/<id>.png` | penuh 24 jam, walau laptop mati |
+
+Alur:
+
+1. `ResultScreen` → **Buat link & QR** memanggil `GET /api/share` untuk tahu
+   `{ mode, maxBytes, origin }`, lalu membuat PNG dari canvas pratinjau.
+   `origin` = alamat yang bisa dibuka HP (`localhost` diganti IP LAN).
+2. **Mode `local`:** `POST /api/share` dengan body PNG mentah. Server menyimpan
+   ke SQLite dan mengembalikan `{ id, url, filename, expiresAt }`.
+3. **Mode `blob`:** browser membuat `id` (`newStripId`) dan mengunggah langsung
+   ke Blob lewat `upload()` dari `@vercel/blob/client`. `/api/share/upload`
+   memvalidasi nama file, rentang `expiresAt` (±1 jam dari sekarang + 24 jam),
+   tipe `image/png`, dan ukuran maksimum sebelum token unggah diberikan.
+4. `GET /api/share/<id>` mengirim PNG (`?download=1` menambah
    `Content-Disposition: attachment`). `GET /api/share/<id>/qr` mengirim QR SVG
    (`qrcode`) berisi URL strip.
-4. Penerima membuka `/s/<id>`: server component mengecek metadata, menampilkan
+5. Penerima membuka `/s/<id>`: server component mengecek metadata, menampilkan
    strip, tombol **Unduh foto**, dan jam kedaluwarsa.
 
 Detail yang perlu dijaga:
+- `id` = `<expiresAt base36>-<acak base64url>`; umur link bisa dibaca dari id
+  tanpa tabel metadata, dan id tidak bisa ditebak/di-list.
 - TTL dijalankan malas (`purgeExpired`) setiap ada tulis/baca, tanpa cron.
-- Kedaluwarsa = baris dihapus; id acak `base64url` tidak bisa ditebak/di-list.
 - `publicOrigin()` mengganti `localhost` dengan IPv4 LAN (`192.168.x.x`, …) supaya
   link bisa dibuka HP. Interface virtual (utun/awdl/vmnet) diabaikan.
-- Batas body 24 MB; PNG 2000×6000 biasanya 3–8 MB.
+- Batas 24 MB; PNG 2000×6000 biasanya 3–8 MB. Mode Vercel wajib unggah langsung
+  karena body function dibatasi ±4,5 MB.
 - Dibutuhkan Node.js >= 24 (`node:sqlite`, masih flag experimental — peringatan
   di terminal aman diabaikan).
 - QR hanya dibuat setelah tombol ditekan, jadi strip sesi biasa tidak menyentuh

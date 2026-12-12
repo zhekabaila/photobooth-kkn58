@@ -17,6 +17,7 @@ export const metadata: Metadata = {
 const EXPIRY = new Intl.DateTimeFormat("id-ID", {
   day: "numeric",
   month: "long",
+  year: "numeric",
   hour: "2-digit",
   minute: "2-digit",
   timeZone: "Asia/Jakarta",
@@ -61,7 +62,7 @@ async function StripView({ id }: { id: string }) {
   // terprerender ke dalam shell statis.
   await connection();
 
-  const meta = getStripMeta(id);
+  const meta = await getStripMeta(id);
 
   if (!meta) {
     return (

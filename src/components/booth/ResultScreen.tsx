@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
-import { Check, Share2 } from "lucide-react";
+import { Check } from "lucide-react";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { FullscreenButton } from "@/components/ui/FullscreenButton";
@@ -223,6 +223,9 @@ export function ResultScreen({
             key={theme}
             canvasRef={canvasRef}
             disabled={status !== "siap"}
+            native={
+              shareReady ? { busy: sharing, run: () => void handleShare() } : null
+            }
             onSharedChange={(active) => setLinkTheme(active ? theme : null)}
           />
 
@@ -236,19 +239,6 @@ export function ResultScreen({
             >
               Unduh foto
             </Button>
-            {shareReady ? (
-              <Button
-                variant="coral"
-                size="lg"
-                className="md:w-full"
-                onClick={handleShare}
-                loading={sharing}
-                disabled={status !== "siap"}
-              >
-                {sharing ? null : <Share2 aria-hidden className="size-5" />}
-                Bagikan
-              </Button>
-            ) : null}
             <Button
               variant="paper"
               size="lg"

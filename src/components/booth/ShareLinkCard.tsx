@@ -1,11 +1,12 @@
 "use client";
 
-import { useEffect, useRef, useState, type RefObject } from "react";
+import { useCallback, useEffect, useRef, useState, type RefObject } from "react";
 import { Check, Copy, QrCode, Share2 } from "lucide-react";
 
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { canvasToPngBlob } from "@/lib/download";
+import { newStripId, STRIP_TTL_MS, stripPathname } from "@/lib/strip-id";
 
 const EXPIRY = new Intl.DateTimeFormat("id-ID", {
   day: "numeric",
@@ -21,9 +22,23 @@ const FOCUSABLE =
 type ShareInfo = {
   id: string;
   url: string;
-  filename: string;
+  filename?: string;
   expiresAt: number;
 };
+
+type ShareMode = {
+  mode: "blob" | "local";
+  maxBytes: number;
+  /** Alamat yang bisa dibuka HP; `localhost` sudah diganti IP LAN. */
+  origin: string;
+};
+
+/** Server memberi tahu mode penyimpanan: Blob (Vercel) atau SQLite (laptop). */
+async function shareMode(): Promise<ShareMode> {
+  const response = await fetch("/api/share", { cache: "no-store" });
+  if (!response.ok) throw new Error("Penyimpanan share tidak bisa dihubungi.");
+  return (await response.json()) as ShareMode;
+}
 
 type NativeShare = {
   busy: boolean;
@@ -51,16 +66,21 @@ export function ShareLinkCard({
 }: Props) {
   const [busy, setBusy] = useState(false);
   const [info, setInfo] = useState<ShareInfo | null>(null);
+  /** Blob (Vercel) tetap hidup tanpa laptop; SQLite cuma selama `npm start`. */
+  const [mode, setMode] = useState<ShareMode["mode"] | null>(null);
   const [qrOpen, setQrOpen] = useState(false);
   const [copied, setCopied] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const busyRef = useRef(false);
   const dialogRef = useRef<HTMLDivElement>(null);
 
-  function showQr(show: boolean) {
-    setQrOpen(show);
-    onSharedChange(show);
-  }
+  const showQr = useCallback(
+    (show: boolean) => {
+      setQrOpen(show);
+      onSharedChange(show);
+    },
+    [onSharedChange],
+  );
 
   // Selama QR tampil: Esc menutup QR saja (bukan membatalkan sesi), dan Tab
   // berputar di dalam dialog.
@@ -97,7 +117,7 @@ export function ShareLinkCard({
 
     window.addEventListener("keydown", onKeyDown, true);
     return () => window.removeEventListener("keydown", onKeyDown, true);
-  }, [qrOpen]);
+  }, [qrOpen, showQr]);
 
   async function create() {
     const canvas = canvasRef.current;
@@ -109,23 +129,49 @@ export function ShareLinkCard({
 
     try {
       const blob = await canvasToPngBlob(canvas);
-      const response = await fetch("/api/share", {
-        method: "POST",
-        headers: { "content-type": "image/png" },
-        body: blob,
-      });
-
-      const data: unknown = await response.json().catch(() => null);
-
-      if (!response.ok) {
-        const message =
-          data && typeof data === "object" && "error" in data
-            ? String((data as { error: unknown }).error)
-            : "Gagal membuat link.";
-        throw new Error(message);
+      const { mode, maxBytes, origin } = await shareMode();
+      setMode(mode);
+      if (blob.size > maxBytes) {
+        throw new Error("Foto terlalu besar untuk dibagikan.");
       }
 
-      setInfo(data as ShareInfo);
+      if (mode === "blob") {
+        // Vercel: unggah langsung dari browser ke Blob, tanpa lewat function.
+        const expiresAt = Date.now() + STRIP_TTL_MS;
+        const id = newStripId(expiresAt);
+        const { upload } = await import("@vercel/blob/client");
+
+        await upload(stripPathname(id), blob, {
+          access: "public",
+          handleUploadUrl: "/api/share/upload",
+          clientPayload: JSON.stringify({ expiresAt }),
+        });
+
+        setInfo({
+          id,
+          url: `${origin}/s/${id}`,
+          expiresAt,
+        });
+      } else {
+        const response = await fetch("/api/share", {
+          method: "POST",
+          headers: { "content-type": "image/png" },
+          body: blob,
+        });
+
+        const data: unknown = await response.json().catch(() => null);
+
+        if (!response.ok) {
+          const message =
+            data && typeof data === "object" && "error" in data
+              ? String((data as { error: unknown }).error)
+              : "Gagal membuat link.";
+          throw new Error(message);
+        }
+
+        setInfo(data as ShareInfo);
+      }
+
       setCopied(false);
       showQr(true);
     } catch (caught) {
@@ -252,8 +298,10 @@ export function ShareLinkCard({
               </div>
 
               <p className="text-center text-sm">
-                Berlaku sampai <strong>{EXPIRY.format(info.expiresAt)}</strong>.
-                Link hanya jalan selama laptop ini menyala.
+                Berlaku sampai <strong>{EXPIRY.format(info.expiresAt)}</strong>.{" "}
+                {mode === "blob"
+                  ? "Link tetap jalan walau laptop dimatikan."
+                  : "Link hanya jalan selama laptop ini menyala."}
               </p>
 
               <code className="w-full rounded-btn border-[3px] border-ink bg-paper px-3 py-2 text-center text-xs break-all">

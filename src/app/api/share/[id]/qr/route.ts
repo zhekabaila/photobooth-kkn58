@@ -9,7 +9,8 @@ export async function GET(
   { params }: { params: Promise<{ id: string }> },
 ) {
   const { id } = await params;
-  if (!getStripMeta(id)) {
+  const meta = await getStripMeta(id);
+  if (!meta) {
     return new Response("Link sudah kedaluwarsa atau tidak ditemukan.", {
       status: 404,
       headers: { "content-type": "text/plain; charset=utf-8" },

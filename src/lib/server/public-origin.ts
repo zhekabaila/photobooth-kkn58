@@ -31,15 +31,23 @@ export function lanAddress(): string | null {
 
 /**
  * Alamat publik untuk link share. Kalau booth dibuka lewat `localhost`,
- * host itu diganti IP LAN supaya HP bisa membuka linknya.
+ * host itu diganti IP LAN supaya HP bisa membuka linknya. Di Vercel
+ * (ada `x-forwarded-host`) alamat deployment yang dipakai.
  */
 export function publicOrigin(request: Request): string {
   const url = new URL(request.url);
-  if (!LOCAL_HOSTS.has(url.hostname)) return url.origin;
+  const forwardedHost = request.headers.get("x-forwarded-host");
+  const forwardedProto = request.headers.get("x-forwarded-proto");
+
+  const host = forwardedHost ?? url.host;
+  const protocol = forwardedProto ?? url.protocol.replace(":", "");
+  const hostname = host.replace(/:\d+$/, "");
+
+  if (!LOCAL_HOSTS.has(hostname)) return `${protocol}://${host}`;
 
   const lan = lanAddress();
-  if (!lan) return url.origin;
+  if (!lan) return `${protocol}://${host}`;
 
   const port = url.port ? `:${url.port}` : "";
-  return `${url.protocol}//${lan}${port}`;
+  return `${protocol}://${lan}${port}`;
 }

@@ -3,7 +3,8 @@
 ## Proyek
 Web photobooth photo strip (4 foto) untuk booth KKN Kelompok 58 Desa Sindangraja, Universitas Siliwangi.
 Dijalankan di satu laptop saat sosialisasi. Tanpa login dan analytics. Server lokal
-hanya untuk fitur bagikan 24 jam (link + QR, SQLite di `data/`).
+hanya untuk fitur bagikan 24 jam (link + QR, SQLite di `data/`). Deploy Vercel
+memakai Vercel Blob untuk fitur yang sama.
 
 ## Baca berurutan
 1. `docs/PRD.md` — fitur dan alur
@@ -16,17 +17,19 @@ hanya untuk fitur bagikan 24 jam (link + QR, SQLite di `data/`).
 - Tailwind CSS v4 (token di `globals.css` lewat `@theme`)
 - Canvas 2D API dan `getUserMedia` bawaan browser
 - npm, Node >= 24 (fitur bagikan memakai `node:sqlite` bawaan)
-- Tanpa library tambahan kecuali `lucide-react` (ikon) dan `qrcode` (QR share).
-  Jangan pakai html2canvas.
+- Tanpa library tambahan kecuali `lucide-react` (ikon), `qrcode` (QR share), dan
+  `@vercel/blob` (unggah langsung saat deploy Vercel). Jangan pakai html2canvas.
 
 ## Perintah
 `npm run dev` · `npm run build` · `npm start` · `npx eslint .` · `npx tsc --noEmit`
 
 ## Aturan wajib
 - Cek dokumentasi di `node_modules/next/dist/docs/` sebelum memakai API Next.js.
-- Foto tidak keluar dari laptop: tanpa upload ke layanan luar, tanpa
+- Foto tidak keluar dari laptop pada mode booth lokal: tanpa layanan luar, tanpa
   `localStorage`, atau IndexedDB. Satu-satunya jalur keluar adalah fitur bagikan
-  yang menulis ke SQLite lokal (`data/photobooth.db`) dan dihapus setelah 24 jam.
+  24 jam, yang menulis ke SQLite lokal (`data/photobooth.db`) dan dihapus setelah
+  24 jam. Saat deploy ke Vercel (tanpa disk), jalur yang sama memakai Vercel Blob
+  dengan masa berlaku dan pembersihan 24 jam yang sama.
 - Komponen kamera dan canvas adalah Client Component.
 - Preview dan file unduhan memakai fungsi render yang sama (`renderStrip`).
 - Warna hanya dari token. Teks identitas hanya dari `src/config/event.ts`.
