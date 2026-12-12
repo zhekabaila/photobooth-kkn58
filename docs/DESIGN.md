@@ -24,7 +24,7 @@ Teks di atas sun, coral, pink, leaf selalu `ink`.
 
 ## Komponen
 - **Button**: tinggi min 56px. Hover: geser -2px, bayangan 8px. Active: geser 6px, bayangan 0.
-  Focus-visible: outline 4px `sun` + offset 3px. Disabled: opacity .5. Loading: label "Memproses…".
+  Focus-visible: outline 4px `primary` + offset 3px (`sun` hanya 1.34:1 di atas `paper`, tidak lolos 3:1). Disabled: opacity .5. Loading: label "Memproses…". Ukuran `sm` (min 44px) untuk panel pengaturan.
 - **Countdown**: angka sangat besar di atas video, lingkaran `sun` ber-border.
 - Hormati `prefers-reduced-motion`; flash cukup sekali per foto.
 - Layout utama untuk laptop landscape (1280×800) tanpa scroll; tetap rapi di 390px.

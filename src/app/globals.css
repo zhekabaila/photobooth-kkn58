@@ -1,0 +1,51 @@
+@import "tailwindcss";
+
+/* Token warna — salinan dari docs/DESIGN.md. Jangan pakai warna mentah di komponen. */
+@theme {
+  --color-primary: #506339;
+  --color-ink: #14180f;
+  --color-paper: #f4f8e8;
+  --color-sun: #ffd23f;
+  --color-coral: #ff7a45;
+  --color-pink: #ff90c2;
+  --color-leaf: #b7e36b;
+
+  /* Radius: tombol 12px, kartu 16px, stiker pill (rounded-full) */
+  --radius-btn: 12px;
+  --radius-card: 16px;
+
+  /* Bayangan keras 6px tanpa blur; hover 8px */
+  --shadow-hard: 6px 6px 0 var(--color-ink);
+  --shadow-hard-lg: 8px 8px 0 var(--color-ink);
+}
+
+/* Font diambil dari next/font (src/lib/fonts.ts) */
+@theme inline {
+  --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+  --font-display: var(--font-bricolage), ui-sans-serif, system-ui, sans-serif;
+}
+
+@layer base {
+  body {
+    background-color: var(--color-paper);
+    color: var(--color-ink);
+    font-family: var(--font-sans);
+    font-weight: 500;
+  }
+
+  ::selection {
+    background-color: var(--color-sun);
+    color: var(--color-ink);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+      scroll-behavior: auto !important;
+    }
+  }
+}

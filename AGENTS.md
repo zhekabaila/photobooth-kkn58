@@ -1,3 +1,40 @@
+# AGENTS.md — Photobooth KKN 58
+
+## Proyek
+Web photobooth photo strip (4 foto) untuk booth KKN Kelompok 58 Desa Sindangraja, Universitas Siliwangi.
+Dijalankan di satu laptop saat sosialisasi. Tanpa backend, database, login, atau analytics.
+
+## Baca berurutan
+1. `docs/PRD.md` — fitur dan alur
+2. `docs/ARCHITECTURE.md` — struktur dan rendering
+3. `docs/DESIGN.md` — token, komponen, frame
+4. `docs/TASKS.md` — urutan kerja
+
+## Stack
+- Next.js terbaru (16.x), App Router, TypeScript strict, `src/`
+- Tailwind CSS v4 (token di `globals.css` lewat `@theme`)
+- Canvas 2D API dan `getUserMedia` bawaan browser
+- npm, Node >= 20.9
+- Tanpa library tambahan kecuali `lucide-react` (ikon). Jangan pakai html2canvas.
+
+## Perintah
+`npm run dev` · `npm run build` · `npm start` · `npx eslint .` · `npx tsc --noEmit`
+
+## Aturan wajib
+- Cek dokumentasi di `node_modules/next/dist/docs/` sebelum memakai API Next.js.
+- Foto tidak boleh keluar dari browser: tanpa upload, `localStorage`, atau IndexedDB.
+- Komponen kamera dan canvas adalah Client Component.
+- Preview dan file unduhan memakai fungsi render yang sama (`renderStrip`).
+- Warna hanya dari token. Teks identitas hanya dari `src/config/event.ts`.
+- Matikan track kamera saat unmount; revoke object URL dan tutup `ImageBitmap` saat reset.
+- UI berbahasa Indonesia, santai dan singkat.
+- `docs/reference/layout.png` hanya referensi tata letak. Jangan salin nama, logo,
+  hashtag, slogan, atau ikonnya (milik organisasi lain).
+
+## Cara kerja
+Kerjakan satu fase di `TASKS.md`, jalankan lint + typecheck + build, centang, lalu lanjut.
+P0 harus selesai dan teruji sebelum menyentuh P1.
+
 <!-- BEGIN:nextjs-agent-rules -->
 
 ## This is NOT the Next.js you know

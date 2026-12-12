@@ -6,7 +6,7 @@ Satu route (`/`), seluruhnya berjalan di browser. State di memori (`useReducer`)
 src/
   app/           layout.tsx (font, metadata), page.tsx, globals.css
   components/
-    booth/       Booth.tsx, StartScreen, CaptureScreen, ReviewScreen, ResultScreen
+    booth/       Booth.tsx, BoothSettings, CaptureScreen, ReviewScreen, ResultScreen
     ui/          Button, Card, Sticker, Toggle
   hooks/         useCamera.ts, useCountdown.ts
   lib/           booth-reducer.ts, capture.ts, render-strip.ts, download.ts
@@ -16,7 +16,7 @@ public/          logo-kkn58.png
 
 ## State
 ```ts
-type Step = "start" | "capture" | "review" | "result";
+type Step = "capture" | "review" | "result";
 type State = {
   step: Step;
   shots: (ImageBitmap | null)[]; // panjang 4
@@ -25,6 +25,8 @@ type State = {
   timer: 3 | 5;
   mirror: boolean;
   theme: "hijau" | "kuning" | "pink";
+  portrait: boolean;             // tiap foto menunggu tombol Lanjut
+  round: number;                 // naik saat sesi dibatalkan/diulang
 };
 ```
 
@@ -53,6 +55,12 @@ Sebelum menggambar:
 
 ## Ekspor
 `canvas.toBlob("image/png")`, bukan `toDataURL`. Unduh lewat `<a download>`.
+
+## Ganti tema di layar hasil
+`renderStrip` digambar dulu ke canvas cadangan (2000×6000), lalu `drawImage` ke
+canvas pratinjau. Jadi pratinjau tidak pernah tampil setengah jadi, dan unduh/bagi
+selalu memakai strip yang sudah lengkap. Canvas cadangan dilepas saat unmount
+(`width = height = 0`).
 
 ## Konfigurasi (`config/event.ts`)
 ```ts
