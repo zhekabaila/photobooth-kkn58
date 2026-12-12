@@ -20,6 +20,9 @@
 # production
 /build
 
+# strip yang dibagikan 24 jam (SQLite, dibuat saat dipakai)
+/data
+
 # misc
 .DS_Store
 *.pem

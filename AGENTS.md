@@ -2,7 +2,8 @@
 
 ## Proyek
 Web photobooth photo strip (4 foto) untuk booth KKN Kelompok 58 Desa Sindangraja, Universitas Siliwangi.
-Dijalankan di satu laptop saat sosialisasi. Tanpa backend, database, login, atau analytics.
+Dijalankan di satu laptop saat sosialisasi. Tanpa login dan analytics. Server lokal
+hanya untuk fitur bagikan 24 jam (link + QR, SQLite di `data/`).
 
 ## Baca berurutan
 1. `docs/PRD.md` — fitur dan alur
@@ -14,15 +15,18 @@ Dijalankan di satu laptop saat sosialisasi. Tanpa backend, database, login, atau
 - Next.js terbaru (16.x), App Router, TypeScript strict, `src/`
 - Tailwind CSS v4 (token di `globals.css` lewat `@theme`)
 - Canvas 2D API dan `getUserMedia` bawaan browser
-- npm, Node >= 20.9
-- Tanpa library tambahan kecuali `lucide-react` (ikon). Jangan pakai html2canvas.
+- npm, Node >= 24 (fitur bagikan memakai `node:sqlite` bawaan)
+- Tanpa library tambahan kecuali `lucide-react` (ikon) dan `qrcode` (QR share).
+  Jangan pakai html2canvas.
 
 ## Perintah
 `npm run dev` · `npm run build` · `npm start` · `npx eslint .` · `npx tsc --noEmit`
 
 ## Aturan wajib
 - Cek dokumentasi di `node_modules/next/dist/docs/` sebelum memakai API Next.js.
-- Foto tidak boleh keluar dari browser: tanpa upload, `localStorage`, atau IndexedDB.
+- Foto tidak keluar dari laptop: tanpa upload ke layanan luar, tanpa
+  `localStorage`, atau IndexedDB. Satu-satunya jalur keluar adalah fitur bagikan
+  yang menulis ke SQLite lokal (`data/photobooth.db`) dan dihapus setelah 24 jam.
 - Komponen kamera dan canvas adalah Client Component.
 - Preview dan file unduhan memakai fungsi render yang sama (`renderStrip`).
 - Warna hanya dari token. Teks identitas hanya dari `src/config/event.ts`.

@@ -1,17 +1,24 @@
 # ARCHITECTURE
 
-Satu route (`/`), seluruhnya berjalan di browser. State di memori (`useReducer`).
+Satu halaman booth (`/`) yang berjalan di browser, plus satu halaman penerima
+(`/s/<id>`) untuk link bagikan 24 jam. State booth di memori (`useReducer`).
 
 ```
 src/
-  app/           layout.tsx (font, metadata), page.tsx, globals.css
+  app/
+    page.tsx            booth
+    s/[id]/page.tsx     halaman strip untuk HP peserta
+    api/share/route.ts  POST simpan strip
+    api/share/[id]/     GET PNG (+ ?download=1), GET qr
   components/
-    booth/       Booth.tsx, BoothSettings, CaptureScreen, ReviewScreen, ResultScreen
+    booth/       Booth.tsx, BoothSettings, CaptureScreen, ReviewScreen, ResultScreen, ShareLinkCard
     ui/          Button, Card, Sticker, Toggle
-  hooks/         useCamera.ts, useCountdown.ts
-  lib/           booth-reducer.ts, capture.ts, render-strip.ts, download.ts
+  hooks/         useCamera.ts, useCountdown.ts, useIdleReset.ts
+  lib/           booth-reducer.ts, capture.ts, render-strip.ts, download.ts, share.ts
+  lib/server/    strip-store.ts (SQLite), public-origin.ts (IP LAN)
   config/        event.ts, frame.ts, themes.ts
 public/          logo-kkn58.png
+data/            photobooth.db (dibuat saat dipakai, tidak di-commit)
 ```
 
 ## State
@@ -76,6 +83,32 @@ export const EVENT = {
 };
 ```
 
+## Bagikan 24 jam (`/api/share`, `/s/<id>`)
+Server yang sama dengan booth (`npm start`), bukan layanan luar.
+
+1. `ResultScreen` → **Buat link & QR** memanggil `POST /api/share` dengan body
+   PNG mentah dari canvas pratinjau.
+2. Server menyimpan PNG di SQLite (`data/photobooth.db`, tabel `strips`) dengan
+   id acak 12 karakter dan `expires_at = now + 24 jam`, lalu mengembalikan
+   `{ id, url, filename, expiresAt }`.
+3. `GET /api/share/<id>` mengirim PNG (`?download=1` menambah
+   `Content-Disposition: attachment`). `GET /api/share/<id>/qr` mengirim QR SVG
+   (`qrcode`) berisi URL strip.
+4. Penerima membuka `/s/<id>`: server component mengecek metadata, menampilkan
+   strip, tombol **Unduh foto**, dan jam kedaluwarsa.
+
+Detail yang perlu dijaga:
+- TTL dijalankan malas (`purgeExpired`) setiap ada tulis/baca, tanpa cron.
+- Kedaluwarsa = baris dihapus; id acak `base64url` tidak bisa ditebak/di-list.
+- `publicOrigin()` mengganti `localhost` dengan IPv4 LAN (`192.168.x.x`, …) supaya
+  link bisa dibuka HP. Interface virtual (utun/awdl/vmnet) diabaikan.
+- Batas body 24 MB; PNG 2000×6000 biasanya 3–8 MB.
+- Dibutuhkan Node.js >= 24 (`node:sqlite`, masih flag experimental — peringatan
+  di terminal aman diabaikan).
+- QR hanya dibuat setelah tombol ditekan, jadi strip sesi biasa tidak menyentuh
+  disk. Auto reset 90 detik dijeda selama QR tampil.
+
 ## Menjalankan di acara
 `npm run build && npm start`, buka `http://localhost:3000`. Tidak butuh internet setelah build.
 Kamera hanya jalan di `localhost` atau HTTPS; membuka lewat IP LAN (`http://192.168.x.x`) akan gagal.
+`next start` sudah mendengarkan `0.0.0.0`, jadi link QR bisa dibuka HP di Wi-Fi yang sama.

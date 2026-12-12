@@ -42,10 +42,13 @@ export function Toggle({
       <span
         aria-hidden
         className={cn(
-          "relative inline-block h-10 w-[72px] rounded-full border-[3px] border-ink bg-paper shadow-hard transition-colors",
+          // 80×48 dengan border 3px → ruang dalam 74×42.
+          "relative inline-block h-12 w-20 rounded-full border-[3px] border-ink bg-paper shadow-hard transition-colors",
           "peer-checked:bg-leaf",
           "peer-focus-visible:outline-4 peer-focus-visible:outline-offset-[3px] peer-focus-visible:outline-primary",
-          "after:absolute after:top-1.5 after:left-1.5 after:size-7 after:rounded-full after:border-[3px] after:border-ink after:bg-paper after:transition-transform after:content-['']",
+          // Knob 32px, sisa 5px di tiap sisi (atas, bawah, kiri, kanan).
+          "after:absolute after:top-[5px] after:left-[5px] after:size-8 after:rounded-full after:border-[3px] after:border-ink after:bg-paper after:transition-transform after:content-['']",
+          // 74 − 32 − (5 × 2) = 32px jarak geser.
           "peer-checked:after:translate-x-8",
         )}
       />

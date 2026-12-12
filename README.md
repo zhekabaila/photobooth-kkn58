@@ -1,8 +1,8 @@
 # Photobooth KKN 58
 
 Photo strip 4 foto untuk booth sosialisasi KKN Kelompok 58, Desa Sindangraja.
-Berjalan penuh di browser: tanpa backend, database, login, atau analytics.
-Foto tidak pernah keluar dari laptop.
+Seluruh proses foto berjalan di browser. Server kecil di laptop yang sama hanya
+dipakai untuk fitur **bagikan 24 jam** (link + QR), tanpa login dan analytics.
 
 ## Hari acara (5 langkah)
 
@@ -28,7 +28,13 @@ strip.
 1. Atur timer/mirror bila perlu, lalu **Mulai foto**.
 2. 4 foto otomatis, lalu **Cek fotonya** (bisa ulangi per foto).
 3. **Buat strip** → pilih tema (Hijau/Kuning/Pink, strip langsung berubah) →
-   **Unduh foto** / **Bagikan** → **Sesi baru**.
+   **Unduh foto** / **Bagikan** / **Buat link & QR** → **Sesi baru**.
+
+**Bagikan lewat QR:** tombol **Buat link & QR** mengunggah strip ke server lokal
+dan menampilkan QR + link. Peserta scan pakai HP (Wi-Fi yang sama), buka
+`http://<IP-laptop>:3000/s/...`, lalu tekan **Unduh foto**. Link berlaku 24 jam;
+setelah itu foto dihapus otomatis. QR tidak tampil kalau tidak ditekan — strip
+yang tidak dibagikan tidak pernah menyentuh disk.
 
 **Mode potret:** nyalakan kalau tiap peserta mau atur gayanya sendiri. Setelah
 satu foto, hitung mundur berhenti; tekan **Lanjut foto 2** (atau `Spasi`) untuk
@@ -39,10 +45,16 @@ mulai foto berikutnya.
 
 ## Penting
 
-- Kamera hanya jalan di `localhost` atau HTTPS. Membuka lewat IP LAN
-  (`http://192.168.x.x`) akan gagal.
-- Setelah halaman terbuka, aplikasi **tidak memanggil server mana pun** dan font
-  ikut dibundel. Wi-Fi mati tidak masalah.
+- Kamera hanya jalan di `localhost` atau HTTPS. Booth selalu dibuka di
+  `http://localhost:3000` di laptop. Link QR memakai IP LAN laptop dan tidak
+  butuh kamera, jadi tetap bisa dibuka dari HP.
+- Kecuali tombol **Buat link & QR**, aplikasi **tidak memanggil server mana pun**
+  dan font ikut dibundel. Wi-Fi mati tidak masalah untuk memotret dan mengunduh.
+- Strip yang dibagikan tersimpan di `data/photobooth.db` (SQLite) dan dihapus
+  otomatis setelah 24 jam. Link hanya hidup selama `npm start` masih berjalan.
+- Link butuh Wi-Fi yang sama. Jaringan tamu yang memisahkan perangkat (client
+  isolation) akan memblokir HP membuka IP laptop.
+- Operasikan dengan Node.js >= 24 (memakai `node:sqlite` bawaan).
 - Pakai Chrome/Edge terbaru. Tombol **Bagikan** hanya muncul kalau browser
   mendukung berbagi file.
 - Laptop dicas, mode sleep dimatikan, dan tutup aplikasi lain yang memakai kamera

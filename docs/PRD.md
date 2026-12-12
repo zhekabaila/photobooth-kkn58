@@ -10,7 +10,7 @@ Booth yang membuat sosialisasi masuk Unsil tidak membosankan. Satu sesi selesai 
 |---|---|
 | capture | Logo, "KKN 58 Photobooth", preview kamera rasio slot, hitung mundur besar, "Foto 2 dari 4", thumbnail, flash putih, tombol **Mulai foto** / **Lanjut foto N**, panel timer (3/5 detik), mirror, dan mode potret |
 | review | 4 foto, **Ulangi** per foto, **Ulangi semua**, **Buat strip** |
-| result | Preview strip, pilih tema frame (Hijau/Kuning/Pink) dengan pratinjau langsung, **Unduh foto**, **Bagikan**, **Sesi baru** |
+| result | Preview strip, pilih tema frame (Hijau/Kuning/Pink) dengan pratinjau langsung, **Unduh foto**, **Bagikan**, **Buat link & QR**, **Sesi baru** |
 
 Tidak ada layar pembuka: kamera langsung hidup dan semua pengaturan ada di layar
 capture. Foto pertama menunggu tombol **Mulai foto**. Jeda antar foto 1,5 detik,
@@ -36,6 +36,9 @@ Spasi) sebelum hitung mundur. Ulangi satu foto tetap jalan otomatis.
 - Opsi timer, mirror, dan mode potret menyatu di layar capture
 - Tema frame dipilih di layar result; strip digambar ulang tanpa kedip (canvas cadangan)
 - Mode potret: tiap foto ditekan dulu, tidak jalan sendiri
+- **Buat link & QR**: strip diunggah ke server lokal, peserta scan QR dan unduh
+  sendiri dari HP; link berlaku 24 jam lalu data dihapus otomatis
+- QR ditahan: auto reset 90 detik berhenti selama QR tampil
 
 ## Di luar scope
-Backend, galeri, QR download, cetak otomatis, GIF/video, filter AI.
+Login, analitik, galeri permanen, cetak otomatis, GIF/video, filter AI.

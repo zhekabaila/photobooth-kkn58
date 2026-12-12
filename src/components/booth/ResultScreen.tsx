@@ -5,6 +5,7 @@ import { Check, Share2 } from "lucide-react";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { FullscreenButton } from "@/components/ui/FullscreenButton";
+import { ShareLinkCard } from "@/components/booth/ShareLinkCard";
 import { CANVAS } from "@/config/frame";
 import { THEMES, THEME_IDS, type ThemeId } from "@/config/themes";
 import { downloadStrip } from "@/lib/download";
@@ -50,6 +51,9 @@ export function ResultScreen({
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const [sharing, setSharing] = useState(false);
+  /** QR untuk tema apa yang sedang tampil; tema lain otomatis dianggap tertutup. */
+  const [linkTheme, setLinkTheme] = useState<ThemeId | null>(null);
+  const linkOpen = linkTheme === theme;
   /** Kunci unduhan: klik berulang tidak boleh membuat dua file. */
   const downloadingRef = useRef(false);
   const sharingRef = useRef(false);
@@ -63,8 +67,12 @@ export function ResultScreen({
   // Spasi = unduh strip.
   usePrimaryShortcut(status === "siap" ? handleDownload : null);
 
-  // 90 detik tanpa aktivitas → sesi baru.
-  const { remaining, stay } = useIdleReset(RESET_SECONDS, onNewSession);
+  // 90 detik tanpa aktivitas → sesi baru. Ditahan selama QR tampil.
+  const { remaining, stay } = useIdleReset(
+    RESET_SECONDS,
+    onNewSession,
+    linkOpen,
+  );
 
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -159,8 +167,8 @@ export function ResultScreen({
             Strip kamu sudah jadi
           </h1>
           <p className="text-sm">
-            PNG {CANVAS.width}×{CANVAS.height}. Simpan ke laptop, lalu kirim ke
-            peserta.
+            PNG {CANVAS.width}×{CANVAS.height}. Unduh ke laptop, atau bagikan
+            lewat QR.
           </p>
         </div>
         <FullscreenButton />
@@ -211,6 +219,13 @@ export function ResultScreen({
             <p className="text-sm">Ganti tema, strip langsung ikut berubah.</p>
           </Card>
 
+          <ShareLinkCard
+            key={theme}
+            canvasRef={canvasRef}
+            disabled={status !== "siap"}
+            onSharedChange={(active) => setLinkTheme(active ? theme : null)}
+          />
+
           <div className="flex flex-wrap gap-2 md:flex-col">
             <Button
               size="lg"
@@ -259,7 +274,7 @@ export function ResultScreen({
             </p>
           ) : null}
 
-          {remaining <= WARN_SECONDS ? (
+          {!linkOpen && remaining <= WARN_SECONDS ? (
             <Card
               tone="sun"
               role="status"

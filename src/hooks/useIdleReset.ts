@@ -13,8 +13,13 @@ const ACTIVITY = [
 /**
  * Hitung mundur "diam". Memanggil `onReset` setelah `seconds` tanpa aktivitas.
  * Mengembalikan sisa detik dan `stay()` untuk mengulang hitungan.
+ * `paused` mematikan hitungan, misalnya saat QR untuk peserta sedang tampil.
  */
-export function useIdleReset(seconds: number, onReset: () => void) {
+export function useIdleReset(
+  seconds: number,
+  onReset: () => void,
+  paused = false,
+) {
   const [remaining, setRemaining] = useState(seconds);
   const onResetRef = useRef(onReset);
   const stayRef = useRef<() => void>(() => {});
@@ -24,6 +29,8 @@ export function useIdleReset(seconds: number, onReset: () => void) {
   }, [onReset]);
 
   useEffect(() => {
+    if (paused) return;
+
     const deadline = () => Date.now() + seconds * 1000;
     let target = deadline();
 
@@ -51,9 +58,9 @@ export function useIdleReset(seconds: number, onReset: () => void) {
       window.clearInterval(timer);
       ACTIVITY.forEach((name) => window.removeEventListener(name, bump));
     };
-  }, [seconds]);
+  }, [seconds, paused]);
 
   const stay = useCallback(() => stayRef.current(), []);
 
-  return { remaining, stay };
+  return { remaining: paused ? seconds : remaining, stay };
 }
