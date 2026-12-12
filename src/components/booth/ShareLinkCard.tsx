@@ -6,7 +6,7 @@ import { Check, Copy, QrCode, Share2 } from "lucide-react";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { canvasToPngBlob } from "@/lib/download";
-import { newStripId, STRIP_TTL_MS, stripPathname } from "@/lib/strip-id";
+import { newStripId, STRIP_TTL_MS } from "@/lib/strip-id";
 
 const EXPIRY = new Intl.DateTimeFormat("id-ID", {
   day: "numeric",
@@ -27,17 +27,44 @@ type ShareInfo = {
 };
 
 type ShareMode = {
-  mode: "blob" | "local";
+  mode: "cloudinary" | "local";
   maxBytes: number;
   /** Alamat yang bisa dibuka HP; `localhost` sudah diganti IP LAN. */
   origin: string;
 };
 
-/** Server memberi tahu mode penyimpanan: Blob (Vercel) atau SQLite (laptop). */
+/** Server memberi tahu mode penyimpanan: Cloudinary (Vercel) atau SQLite (laptop). */
 async function shareMode(): Promise<ShareMode> {
   const response = await fetch("/api/share", { cache: "no-store" });
   if (!response.ok) throw new Error("Penyimpanan share tidak bisa dihubungi.");
   return (await response.json()) as ShareMode;
+}
+
+type SignedUpload = {
+  cloudName: string;
+  apiKey: string;
+  timestamp: number;
+  folder: string;
+  public_id: string;
+  signature: string;
+};
+
+/** Minta tanda tangan unggah; PNG-nya sendiri diunggah browser ke Cloudinary. */
+async function signUpload(id: string): Promise<SignedUpload> {
+  const response = await fetch("/api/share/sign", {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ id }),
+  });
+  const data: unknown = await response.json().catch(() => null);
+  if (!response.ok) {
+    const message =
+      data && typeof data === "object" && "error" in data
+        ? String((data as { error: unknown }).error)
+        : "Gagal menyiapkan unggahan.";
+    throw new Error(message);
+  }
+  return data as SignedUpload;
 }
 
 type NativeShare = {
@@ -66,7 +93,7 @@ export function ShareLinkCard({
 }: Props) {
   const [busy, setBusy] = useState(false);
   const [info, setInfo] = useState<ShareInfo | null>(null);
-  /** Blob (Vercel) tetap hidup tanpa laptop; SQLite cuma selama `npm start`. */
+  /** Cloudinary (Vercel) tetap hidup tanpa laptop; SQLite cuma selama `npm start`. */
   const [mode, setMode] = useState<ShareMode["mode"] | null>(null);
   const [qrOpen, setQrOpen] = useState(false);
   const [copied, setCopied] = useState(false);
@@ -135,17 +162,34 @@ export function ShareLinkCard({
         throw new Error("Foto terlalu besar untuk dibagikan.");
       }
 
-      if (mode === "blob") {
-        // Vercel: unggah langsung dari browser ke Blob, tanpa lewat function.
+      if (mode === "cloudinary") {
+        // Vercel: PNG diunggah browser langsung ke Cloudinary, jadi tidak kena
+        // batas body function (±4,5 MB) dan tidak mampir ke server kita.
         const expiresAt = Date.now() + STRIP_TTL_MS;
         const id = newStripId(expiresAt);
-        const { upload } = await import("@vercel/blob/client");
+        const signed = await signUpload(id);
 
-        await upload(stripPathname(id), blob, {
-          access: "public",
-          handleUploadUrl: "/api/share/upload",
-          clientPayload: JSON.stringify({ expiresAt }),
-        });
+        const form = new FormData();
+        form.set("file", blob, `${id}.png`);
+        form.set("api_key", signed.apiKey);
+        form.set("timestamp", String(signed.timestamp));
+        form.set("folder", signed.folder);
+        form.set("public_id", signed.public_id);
+        form.set("signature", signed.signature);
+
+        const response = await fetch(
+          `https://api.cloudinary.com/v1_1/${signed.cloudName}/image/upload`,
+          { method: "POST", body: form },
+        );
+
+        if (!response.ok) {
+          const data = (await response.json().catch(() => null)) as {
+            error?: { message?: string };
+          } | null;
+          throw new Error(
+            data?.error?.message ?? "Gagal mengunggah foto ke Cloudinary.",
+          );
+        }
 
         setInfo({
           id,
@@ -299,8 +343,8 @@ export function ShareLinkCard({
 
               <p className="text-center text-sm">
                 Berlaku sampai <strong>{EXPIRY.format(info.expiresAt)}</strong>.{" "}
-                {mode === "blob"
-                  ? "Link tetap jalan walau laptop dimatikan."
+                {mode === "cloudinary"
+                  ? "Foto disimpan 24 jam di Cloudinary, jadi link tetap jalan walau laptop dimatikan."
                   : "Link hanya jalan selama laptop ini menyala."}
               </p>
 

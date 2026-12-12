@@ -1,5 +1,5 @@
 /**
- * Aturan id & pathname strip, dipakai klien dan server.
+ * Aturan id strip, dipakai klien dan server.
  * Tanpa import Node supaya aman di browser.
  */
 
@@ -9,7 +9,6 @@ export const STRIP_TTL_MS = 24 * 60 * 60 * 1000;
 export const MAX_STRIP_BYTES = 24 * 1024 * 1024;
 
 const ID_PATTERN = /^[a-z0-9]{6,12}-[A-Za-z0-9_-]{8,24}$/;
-const FOLDER = "strips/";
 
 function randomToken(bytes = 9): string {
   const buffer = new Uint8Array(bytes);
@@ -37,9 +36,4 @@ export function expiresAtFromStripId(id: string): number | null {
   const head = id.split("-")[0];
   const value = Number.parseInt(head, 36);
   return Number.isFinite(value) && value > 0 ? value : null;
-}
-
-/** Lokasi file di Vercel Blob. */
-export function stripPathname(id: string): string {
-  return `${FOLDER}${id}.png`;
 }

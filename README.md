@@ -39,10 +39,12 @@ yang tidak dibagikan tidak pernah menyentuh disk.
 **Dua mode penyimpanan:**
 
 - **Laptop (default):** SQLite di `data/photobooth.db`. Cukup `npm start`;
-  link hidup selama server jalan dan HP ada di Wi-Fi yang sama.
-- **Vercel:** kalau `BLOB_READ_WRITE_TOKEN` diisi, browser mengunggah PNG
-  langsung ke Vercel Blob (`@vercel/blob`). Link tetap hidup 24 jam walau laptop
-  mati, dan peserta bisa membukanya dari jaringan mana pun.
+  link hidup selama server jalan dan HP ada di Wi-Fi yang sama. Foto tidak
+  keluar dari laptop.
+- **Vercel:** otomatis pakai Cloudinary (`CLOUDINARY_URL`). Browser mengunggah
+  PNG langsung ke Cloudinary, jadi tidak kena batas body function (±4,5 MB).
+  Link tetap hidup 24 jam walau laptop mati, dan bisa dibuka dari jaringan mana
+  pun.
 
 **Mode potret:** nyalakan kalau tiap peserta mau atur gayanya sendiri. Setelah
 satu foto, hitung mundur berhenti; tekan **Lanjut foto 2** (atau `Spasi`) untuk
@@ -60,9 +62,8 @@ mulai foto berikutnya.
   dan font ikut dibundel. Wi-Fi mati tidak masalah untuk memotret dan mengunduh.
 - Strip yang dibagikan tersimpan di `data/photobooth.db` (SQLite) dan dihapus
   otomatis setelah 24 jam. Link hanya hidup selama `npm start` masih berjalan.
-  Kalau aplikasi di-deploy ke Vercel dengan `BLOB_READ_WRITE_TOKEN`, strip
-  disimpan di Vercel Blob (diunggah langsung dari browser) dan link tetap hidup
-  walau laptop dimatikan.
+  Di Vercel, strip disimpan di Cloudinary (diunggah langsung dari browser) dan
+  link tetap hidup walau laptop dimatikan.
 - Link butuh Wi-Fi yang sama. Jaringan tamu yang memisahkan perangkat (client
   isolation) akan memblokir HP membuka IP laptop.
 - Operasikan dengan Node.js >= 24 (memakai `node:sqlite` bawaan).
@@ -81,18 +82,33 @@ npm run build
 
 ## Deploy ke Vercel
 
-Vercel tidak punya disk permanen, jadi fitur bagikan otomatis pindah ke Vercel Blob:
+Vercel tidak punya disk permanen, jadi file SQLite **tidak mungkin** dipakai di
+sana (filesystem read-only dan hilang tiap request). Karena itu di Vercel fitur
+bagikan otomatis pindah ke **Cloudinary**, dan metadata tidak perlu database:
+masa berlaku 24 jam sudah ditanam di dalam id (`<expiresAt base36>-<acak>`).
 
-1. Buka project di dashboard Vercel → **Storage** → **Create** → **Blob**.
-2. Hubungkan store itu ke project (Environment: Production + Preview).
-   Vercel mengisi `BLOB_READ_WRITE_TOKEN` sendiri — tidak perlu copy manual.
-3. **Redeploy**. Tanpa token, build tetap lolos, tapi tombol **Buat link & QR**
-   membalas "Penyimpanan share belum disiapkan" (503).
+1. Isi environment variable project di Vercel (Production + Preview):
 
-Strip disimpan sebagai `strips/<id>.png` dan kedaluwarsa 24 jam seperti mode
-lokal: `expires_at` ditanam di dalam nama file, jadi pembersihan tidak butuh
-database tambahan. Store Blob harus **public** (default) karena gambar dan QR
-dibaca langsung lewat URL.
+   ```bash
+   CLOUDINARY_URL=cloudinary://<api_key>:<api_secret>@<cloud_name>
+   CLOUDINARY_FOLDER=KKN_KELOMPOK_58_DESA_SINDANGRAJA
+   ```
+
+2. **Redeploy.** Tanpa `CLOUDINARY_URL`, build tetap lolos, tapi tombol
+   **Buat link & QR** membalas "Penyimpanan share belum disiapkan" (503).
+
+Alurnya: browser minta tanda tangan ke `POST /api/share/sign`, lalu mengunggah
+PNG langsung ke `api.cloudinary.com` (tidak lewat function, jadi PNG 8 MB aman).
+Server hanya menghapus aset kedaluwarsa: `GET /api/share/<id>` menghapus on-read,
+plus sapu bersih pakai Admin API setiap kali ada unggahan baru.
+
+Mau tetap pakai SQLite walau sudah deploy? Pilih salah satu:
+
+- **Turso / libSQL** — SQLite hosted, diakses lewat HTTP. Perlu driver baru
+  (`@libsql/client`) dan kredensial tambahan.
+- **Laptop saja** — biarkan `PHOTOBOOTH_STORAGE=local` (default di luar Vercel);
+  SQLite jalan sempurna selama booth memakai laptop.
+
 
 ## Dokumentasi
 

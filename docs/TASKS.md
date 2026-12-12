@@ -32,11 +32,11 @@
 - [x] `public-origin.ts` — ganti localhost jadi IP LAN
 - [x] Kartu **Bagikan ke HP** di layar hasil + jeda auto reset + Esc/Tab di modal
 - [x] Halaman penerima `/s/[id]` untuk HP peserta (+ kartu "Link-nya sudah habis")
-- [x] Unggah langsung ke Vercel Blob (`/api/share/upload`) untuk mode Vercel
+- [x] Unggah langsung ke Cloudinary (`POST /api/share/sign`) untuk mode Vercel
 - [x] Rapikan knob `Toggle` (5px di semua sisi)
 - [ ] Uji di HP asli lewat Wi-Fi: scan → unduh → buka lagi setelah 24 jam
       (halaman menampilkan "Link-nya sudah habis", API PNG membalas 404)
-- [ ] Deploy Vercel + `BLOB_READ_WRITE_TOKEN`, lalu uji link dari luar Wi-Fi
+- [ ] Deploy Vercel + `CLOUDINARY_URL`, lalu uji link dari luar Wi-Fi
 
 ## Selesai bila
 - [x] lint, `tsc --noEmit`, build lolos

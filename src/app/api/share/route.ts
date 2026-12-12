@@ -1,19 +1,20 @@
 import { publicOrigin } from "@/lib/server/public-origin";
 import {
   createStrip,
-  isBlobMode,
+  isCloudMode,
   MAX_STRIP_BYTES,
+  storageOffline,
 } from "@/lib/server/strip-store";
 
 /**
  * Info penyimpanan untuk klien:
- * - `blob`  → browser unggah langsung ke Vercel Blob (serverless tanpa disk).
- * - `local` → PNG dikirim ke route ini dan disimpan di SQLite laptop.
+ * - `cloudinary` → browser unggah langsung ke Cloudinary (Vercel).
+ * - `local`      → PNG dikirim ke route ini dan disimpan di SQLite laptop.
  * `origin` dipakai untuk menyusun link supaya `localhost` tetap bisa di-scan HP.
  */
 export async function GET(request: Request) {
   return Response.json({
-    mode: isBlobMode() ? "blob" : "local",
+    mode: isCloudMode() ? "cloudinary" : "local",
     maxBytes: MAX_STRIP_BYTES,
     origin: publicOrigin(request),
   });
@@ -22,22 +23,22 @@ export async function GET(request: Request) {
 /**
  * Simpan strip untuk dibagikan 24 jam (mode lokal/SQLite).
  * Body = PNG mentah dari canvas, bukan multipart/form-data.
- * Di Vercel, file diunggah langsung ke Blob lewat `/api/share/upload`
+ * Di Vercel, browser mengunggah langsung ke Cloudinary lewat `/api/share/sign`
  * karena body request function dibatasi ±4,5 MB.
  */
 export async function POST(request: Request) {
-  if (isBlobMode()) {
+  if (isCloudMode()) {
     return Response.json(
-      { error: "Mode Blob memakai unggah langsung dari browser." },
+      { error: "Mode Cloudinary memakai unggah langsung dari browser." },
       { status: 409 },
     );
   }
 
-  if (process.env.VERCEL) {
+  if (storageOffline()) {
     return Response.json(
       {
         error:
-          "Penyimpanan share belum disiapkan. Hubungkan Vercel Blob ke project ini.",
+          "Penyimpanan share belum disiapkan. Isi CLOUDINARY_URL di environment project ini.",
       },
       { status: 503 },
     );

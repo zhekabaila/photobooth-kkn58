@@ -4,11 +4,17 @@ import type { DatabaseSync } from "node:sqlite";
 
 import { stripFileName } from "@/lib/download";
 import {
+  cloudinaryAssetExists,
+  cloudinaryDestroy,
+  cloudinaryFetchAsset,
+  cloudinaryListExpired,
+  isCloudinaryEnabled,
+} from "@/lib/server/cloudinary";
+import {
   expiresAtFromStripId,
   MAX_STRIP_BYTES,
   newStripId,
   STRIP_TTL_MS,
-  stripPathname,
 } from "@/lib/strip-id";
 
 export type StripMeta = {
@@ -18,28 +24,40 @@ export type StripMeta = {
   expiresAt: number;
 };
 
-/** Isi strip: buffer (SQLite) atau stream (Vercel Blob). */
+/** Isi strip: buffer (SQLite) atau stream (Cloudinary). */
 export type StripBody = Uint8Array | ReadableStream<Uint8Array>;
+
+export type StorageMode = "cloudinary" | "local";
 
 const DATA_DIR = process.env.PHOTOBOOTH_DATA_DIR ?? join(process.cwd(), "data");
 const DB_FILE = join(DATA_DIR, "photobooth.db");
 
 /**
  * Dua mode penyimpanan:
- * - `blob`  → Vercel Blob, dipakai kalau `BLOB_READ_WRITE_TOKEN` tersedia
- *             (serverless tidak punya disk permanen).
- * - `local` → SQLite di `data/photobooth.db`, dipakai saat booth jalan di laptop.
+ * - `cloudinary` → dipakai otomatis di Vercel (tidak ada disk permanen).
+ * - `local`      → SQLite di `data/photobooth.db`, dipakai saat booth di laptop.
+ *
+ * `PHOTOBOOTH_STORAGE` menimpa pilihan otomatis supaya mode Cloudinary bisa
+ * dicoba di laptop tanpa harus deploy.
  */
-export function isBlobMode(): boolean {
-  return Boolean(process.env.BLOB_READ_WRITE_TOKEN);
+export function storageMode(): StorageMode {
+  const forced = process.env.PHOTOBOOTH_STORAGE?.trim().toLowerCase();
+  if (forced === "cloudinary" || forced === "local") return forced;
+
+  const onVercel = Boolean(process.env.VERCEL);
+  return onVercel && isCloudinaryEnabled() ? "cloudinary" : "local";
+}
+
+export function isCloudMode(): boolean {
+  return storageMode() === "cloudinary";
 }
 
 /**
- * Deploy Vercel tanpa Blob: tidak ada disk permanen, jadi fitur share
+ * Vercel tanpa Cloudinary: tidak ada disk permanen, jadi fitur share
  * dianggap kosong (bukan error 500 saat `mkdirSync` gagal).
  */
 export function storageOffline(): boolean {
-  return !isBlobMode() && Boolean(process.env.VERCEL);
+  return Boolean(process.env.VERCEL) && storageMode() === "local";
 }
 
 function metaFromId(id: string, expiresAt: number): StripMeta {
@@ -57,7 +75,7 @@ function metaFromId(id: string, expiresAt: number): StripMeta {
 /**
  * Satu koneksi per proses, disimpan di globalThis supaya HMR `next dev` tidak
  * membuka file database berkali-kali. `node:sqlite` diimpor dinamis agar build
- * tanpa backend Blob (mis. Vercel) tidak menyentuhnya.
+ * Vercel (mode Cloudinary) tidak menyentuhnya.
  */
 const globalStore = globalThis as typeof globalThis & {
   __photoboothStore?: { db: DatabaseSync };
@@ -91,7 +109,7 @@ async function local(): Promise<DatabaseSync> {
 
 // ------------------------------------------------------------------- operasi
 
-/** Simpan PNG di disk lokal. Mode Blob memakai unggah langsung dari browser. */
+/** Simpan PNG di disk lokal. Mode Cloudinary memakai unggah langsung dari browser. */
 export async function createStrip(
   png: Uint8Array,
   now = Date.now(),
@@ -112,17 +130,13 @@ export async function getStripMeta(id: string): Promise<StripMeta | null> {
   if (expiresAt === null) return null;
   if (storageOffline()) return null;
 
-  if (isBlobMode()) {
-    const { head } = await import("@vercel/blob");
-    try {
-      await head(stripPathname(id));
-    } catch {
-      return null;
-    }
+  if (isCloudMode()) {
+    // Masa berlaku sudah tertanam di id, jadi tidak butuh database.
     if (expiresAt <= Date.now()) {
       await deleteStrip(id);
       return null;
     }
+    if (!(await cloudinaryAssetExists(id))) return null;
     return metaFromId(id, expiresAt);
   }
 
@@ -156,11 +170,9 @@ export async function openStrip(
   const meta = await getStripMeta(id);
   if (!meta) return null;
 
-  if (isBlobMode()) {
-    const { get } = await import("@vercel/blob");
-    const result = await get(stripPathname(id), { access: "public" });
-    if (!result || result.statusCode !== 200) return null;
-    return { meta, body: result.stream };
+  if (isCloudMode()) {
+    const stream = await cloudinaryFetchAsset(id);
+    return stream ? { meta, body: stream } : null;
   }
 
   const db = await local();
@@ -176,9 +188,8 @@ export async function openStrip(
 export async function deleteStrip(id: string): Promise<void> {
   if (expiresAtFromStripId(id) === null) return;
 
-  if (isBlobMode()) {
-    const { del } = await import("@vercel/blob");
-    await del(stripPathname(id)).catch(() => {});
+  if (isCloudMode()) {
+    await cloudinaryDestroy(id);
     return;
   }
 
@@ -190,28 +201,13 @@ export async function deleteStrip(id: string): Promise<void> {
 export async function purgeExpired(now = Date.now()): Promise<number> {
   if (storageOffline()) return 0;
 
-  if (isBlobMode()) {
-    const { del, list } = await import("@vercel/blob");
-    const expired: string[] = [];
+  if (isCloudMode()) {
+    const expired = await cloudinaryListExpired((id) => {
+      const expiresAt = expiresAtFromStripId(id);
+      return expiresAt !== null && expiresAt <= now;
+    });
 
-    try {
-      let cursor: string | undefined;
-      do {
-        const page = await list({ prefix: "strips/", limit: 1000, cursor });
-        for (const blob of page.blobs) {
-          const id = blob.pathname.replace(/^strips\//, "").replace(/\.png$/, "");
-          const expiresAt = expiresAtFromStripId(id);
-          if (expiresAt !== null && expiresAt <= now) expired.push(blob.pathname);
-        }
-        cursor = page.cursor;
-        if (!page.hasMore) break;
-      } while (cursor);
-
-      if (expired.length > 0) await del(expired);
-    } catch {
-      // pembersihan bersifat best effort; link kedaluwarsa tetap 404
-    }
-
+    for (const id of expired) await cloudinaryDestroy(id);
     return expired.length;
   }
 

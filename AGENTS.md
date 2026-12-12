@@ -17,8 +17,9 @@ memakai Vercel Blob untuk fitur yang sama.
 - Tailwind CSS v4 (token di `globals.css` lewat `@theme`)
 - Canvas 2D API dan `getUserMedia` bawaan browser
 - npm, Node >= 24 (fitur bagikan memakai `node:sqlite` bawaan)
-- Tanpa library tambahan kecuali `lucide-react` (ikon), `qrcode` (QR share), dan
-  `@vercel/blob` (unggah langsung saat deploy Vercel). Jangan pakai html2canvas.
+- Tanpa library tambahan kecuali `lucide-react` (ikon) dan `qrcode` (QR share).
+  Jangan pakai html2canvas. Cloudinary diakses lewat REST + `node:crypto`,
+  tanpa SDK.
 
 ## Perintah
 `npm run dev` · `npm run build` · `npm start` · `npx eslint .` · `npx tsc --noEmit`
@@ -28,8 +29,10 @@ memakai Vercel Blob untuk fitur yang sama.
 - Foto tidak keluar dari laptop pada mode booth lokal: tanpa layanan luar, tanpa
   `localStorage`, atau IndexedDB. Satu-satunya jalur keluar adalah fitur bagikan
   24 jam, yang menulis ke SQLite lokal (`data/photobooth.db`) dan dihapus setelah
-  24 jam. Saat deploy ke Vercel (tanpa disk), jalur yang sama memakai Vercel Blob
-  dengan masa berlaku dan pembersihan 24 jam yang sama.
+  24 jam. Saat deploy ke Vercel (tanpa disk), jalur yang sama memakai Cloudinary
+  (`CLOUDINARY_URL`, `CLOUDINARY_FOLDER`) dengan masa berlaku dan pembersihan
+  24 jam yang sama. Foto hanya keluar kalau booth sengaja dijalankan dengan
+  `PHOTOBOOTH_STORAGE=cloudinary`.
 - Komponen kamera dan canvas adalah Client Component.
 - Preview dan file unduhan memakai fungsi render yang sama (`renderStrip`).
 - Warna hanya dari token. Teks identitas hanya dari `src/config/event.ts`.
