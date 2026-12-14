@@ -56,5 +56,5 @@ export const STICKERS = [
   { text: "Senyum dulu!", tone: "sun", x: 1000, y: 85, rotate: -4 },
   { text: `< ${EVENT.short} >`, tone: "coral", x: 460, y: 1377, rotate: -6 },
   { text: "Our Memories!", tone: "paper", x: 1560, y: 2629, rotate: 5 },
-  { text: "Calon Mahasiswa Unsil", tone: "pink", x: 660, y: 3875, rotate: -5 },
+  { text: EVENT.tagline, tone: "pink", x: 780, y: 3875, rotate: -5 },
 ] as const;

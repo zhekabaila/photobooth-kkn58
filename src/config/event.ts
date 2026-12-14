@@ -3,8 +3,8 @@ export const EVENT = {
   short: "KKN 58",
   village: "Desa Sindangraja",
   university: "Universitas Siliwangi",
-  occasion: "Sosialisasi & Promosi Unsil",
+  occasion: "SAPA - Sahabat Peduli Anti Bullying",
   school: "SMA Islam Miftahul Qur'an",
-  date: "12 Desember 2026",
-  tagline: "Sampai jumpa di Unsil!",
+  date: "15 Desember 2026",
+  tagline: "Stop Bullying, Start Respect",
 };
