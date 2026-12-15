@@ -167,7 +167,7 @@ export function ResultScreen({
             Strip kamu sudah jadi
           </h1>
           <p className="text-sm">
-            PNG {CANVAS.width}×{CANVAS.height}. Unduh ke laptop, atau bagikan
+            Foto {CANVAS.width}×{CANVAS.height}. Unduh ke laptop, atau bagikan
             lewat QR.
           </p>
         </div>

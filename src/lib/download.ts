@@ -12,6 +12,24 @@ export function stripFileName(date = new Date()): string {
   return `kkn58-${stamp}-${time}.png`;
 }
 
+/** Blob dari canvas dengan tipe & kualitas tertentu (mis. JPEG terkompresi). */
+export function canvasToBlob(
+  canvas: HTMLCanvasElement,
+  type: string,
+  quality?: number,
+): Promise<Blob> {
+  return new Promise((resolve, reject) => {
+    canvas.toBlob(
+      (blob) => {
+        if (blob) resolve(blob);
+        else reject(new Error("Gagal membuat gambar."));
+      },
+      type,
+      quality,
+    );
+  });
+}
+
 /** PNG dari canvas strip, lewat toBlob (bukan toDataURL). */
 export function canvasToPngBlob(canvas: HTMLCanvasElement): Promise<Blob> {
   if (canvas.width !== CANVAS.width || canvas.height !== CANVAS.height) {
@@ -20,12 +38,7 @@ export function canvasToPngBlob(canvas: HTMLCanvasElement): Promise<Blob> {
     );
   }
 
-  return new Promise((resolve, reject) => {
-    canvas.toBlob((blob) => {
-      if (blob) resolve(blob);
-      else reject(new Error("Gagal membuat PNG."));
-    }, "image/png");
-  });
+  return canvasToBlob(canvas, "image/png");
 }
 
 /** Unduh blob lewat <a download>, lalu lepaskan object URL. */

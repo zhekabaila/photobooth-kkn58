@@ -1,6 +1,9 @@
 import { openStrip } from "@/lib/server/strip-store";
 
-/** PNG strip. `?download=1` memaksa unduhan dengan nama file aslinya. */
+/**
+ * File strip (PNG, atau JPEG bila mode Cloudinary mengompres).
+ * `?download=1` memaksa unduhan dengan nama file aslinya.
+ */
 export async function GET(
   request: Request,
   { params }: { params: Promise<{ id: string }> },
@@ -17,7 +20,7 @@ export async function GET(
 
   const download = new URL(request.url).searchParams.has("download");
   const headers = new Headers({
-    "content-type": "image/png",
+    "content-type": strip.contentType,
     "cache-control": "private, max-age=86400",
   });
 
@@ -26,10 +29,9 @@ export async function GET(
   }
 
   if (download) {
-    headers.set(
-      "content-disposition",
-      `attachment; filename="${strip.meta.filename}"`,
-    );
+    const ext = strip.contentType.includes("jpeg") ? "jpg" : "png";
+    const filename = strip.meta.filename.replace(/\.png$/i, `.${ext}`);
+    headers.set("content-disposition", `attachment; filename="${filename}"`);
   }
 
   return new Response(strip.body as BodyInit, { headers });

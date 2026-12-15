@@ -5,17 +5,20 @@ import {
   MAX_STRIP_BYTES,
   storageOffline,
 } from "@/lib/server/strip-store";
+import { CLOUDINARY_UPLOAD_LIMIT } from "@/lib/strip-id";
 
 /**
  * Info penyimpanan untuk klien:
- * - `cloudinary` → browser unggah langsung ke Cloudinary (Vercel).
+ * - `cloudinary` → browser unggah langsung ke Cloudinary (Vercel). `maxBytes`
+ *   adalah target aman di bawah batas 10 MB Cloudinary; klien mengompres kalau
+ *   PNG lebih besar dari itu.
  * - `local`      → PNG dikirim ke route ini dan disimpan di SQLite laptop.
  * `origin` dipakai untuk menyusun link supaya `localhost` tetap bisa di-scan HP.
  */
 export async function GET(request: Request) {
   return Response.json({
     mode: isCloudMode() ? "cloudinary" : "local",
-    maxBytes: MAX_STRIP_BYTES,
+    maxBytes: isCloudMode() ? CLOUDINARY_UPLOAD_LIMIT : MAX_STRIP_BYTES,
     origin: publicOrigin(request),
   });
 }

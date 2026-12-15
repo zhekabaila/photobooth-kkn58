@@ -42,9 +42,11 @@ yang tidak dibagikan tidak pernah menyentuh disk.
   link hidup selama server jalan dan HP ada di Wi-Fi yang sama. Foto tidak
   keluar dari laptop.
 - **Vercel:** otomatis pakai Cloudinary (`CLOUDINARY_URL`). Browser mengunggah
-  PNG langsung ke Cloudinary, jadi tidak kena batas body function (±4,5 MB).
-  Link tetap hidup 24 jam walau laptop mati, dan bisa dibuka dari jaringan mana
-  pun.
+  file langsung ke Cloudinary, jadi tidak kena batas body function (±4,5 MB).
+  Cloudinary free plan menolak file > 10 MB, sedangkan PNG strip bisa 12 MB —
+  jadi kalau PNG > 9,5 MB browser otomatis mengompres ke JPEG (kualitas 0,92
+  lalu turun bertahap; resolusi 2000×6000 tetap). Link tetap hidup 24 jam walau
+  laptop mati, dan bisa dibuka dari jaringan mana pun.
 
 **Mode potret:** nyalakan kalau tiap peserta mau atur gayanya sendiri. Setelah
 satu foto, hitung mundur berhenti; tekan **Lanjut foto 2** (atau `Spasi`) untuk
@@ -98,9 +100,17 @@ masa berlaku 24 jam sudah ditanam di dalam id (`<expiresAt base36>-<acak>`).
    **Buat link & QR** membalas "Penyimpanan share belum disiapkan" (503).
 
 Alurnya: browser minta tanda tangan ke `POST /api/share/sign`, lalu mengunggah
-PNG langsung ke `api.cloudinary.com` (tidak lewat function, jadi PNG 8 MB aman).
+file langsung ke `api.cloudinary.com` (tidak lewat function, jadi PNG 8 MB aman).
 Server hanya menghapus aset kedaluwarsa: `GET /api/share/<id>` menghapus on-read,
 plus sapu bersih pakai Admin API setiap kali ada unggahan baru.
+
+Batas Cloudinary free plan 10 MB per file. Strip PNG 2000×6000 berisi foto bisa
+sekitar 12 MB (error "File size too large. Got 11957228. Maximum is 10485760"),
+jadi `stripUploadFile()` menyiapkan file sebelum unggah: PNG dipakai kalau
+ukurannya ≤ 9,5 MB, kalau tidak dikonversi ke JPEG (kualitas 0,92 → 0,86 → 0,8 →
+0,72), dan kalau masih kebesaran resolusinya diperkecil bertahap (maks 50%).
+Hasil unduhan mengikuti format aset (`.png` atau `.jpg`); `GET /api/share/<id>`
+meneruskan `Content-Type` dari Cloudinary.
 
 Mau tetap pakai SQLite walau sudah deploy? Pilih salah satu:
 

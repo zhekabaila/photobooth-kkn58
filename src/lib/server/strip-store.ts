@@ -27,6 +27,13 @@ export type StripMeta = {
 /** Isi strip: buffer (SQLite) atau stream (Cloudinary). */
 export type StripBody = Uint8Array | ReadableStream<Uint8Array>;
 
+export type StripAsset = {
+  meta: StripMeta;
+  body: StripBody;
+  /** `image/png` atau `image/jpeg` (mode Cloudinary mengompres bila perlu). */
+  contentType: string;
+};
+
 export type StorageMode = "cloudinary" | "local";
 
 const DATA_DIR = process.env.PHOTOBOOTH_DATA_DIR ?? join(process.cwd(), "data");
@@ -164,15 +171,15 @@ export async function getStripMeta(id: string): Promise<StripMeta | null> {
 }
 
 /** Metadata + isi strip untuk endpoint gambar. */
-export async function openStrip(
-  id: string,
-): Promise<{ meta: StripMeta; body: StripBody } | null> {
+export async function openStrip(id: string): Promise<StripAsset | null> {
   const meta = await getStripMeta(id);
   if (!meta) return null;
 
   if (isCloudMode()) {
-    const stream = await cloudinaryFetchAsset(id);
-    return stream ? { meta, body: stream } : null;
+    const asset = await cloudinaryFetchAsset(id);
+    return asset
+      ? { meta, body: asset.stream, contentType: asset.contentType }
+      : null;
   }
 
   const db = await local();
@@ -182,7 +189,7 @@ export async function openStrip(
   if (!row) return null;
 
   // Salin ke Uint8Array dengan ArrayBuffer biasa agar valid sebagai body Response.
-  return { meta, body: new Uint8Array(row.png) };
+  return { meta, body: new Uint8Array(row.png), contentType: "image/png" };
 }
 
 export async function deleteStrip(id: string): Promise<void> {

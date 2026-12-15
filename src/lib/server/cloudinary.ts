@@ -46,7 +46,10 @@ export function cloudinaryPublicId(id: string): string {
   return `${cloudinaryFolder()}/${id}`;
 }
 
-/** URL baca gambar (tanpa versi, jadi stabil). */
+/**
+ * URL baca gambar (tanpa versi dan tanpa ekstensi, jadi stabil untuk PNG
+ * maupun JPEG). Cloudinary menentukan format dari isi aset.
+ */
 export function cloudinaryAssetUrl(id: string): string | null {
   const found = credentials();
   if (!found) return null;
@@ -56,7 +59,7 @@ export function cloudinaryAssetUrl(id: string): string | null {
     .map((part) => encodeURIComponent(part))
     .join("/");
 
-  return `${DELIVERY_HOST}/${found.cloudName}/image/upload/${path}.png`;
+  return `${DELIVERY_HOST}/${found.cloudName}/image/upload/${path}`;
 }
 
 function sign(
@@ -115,17 +118,20 @@ export async function cloudinaryAssetExists(id: string): Promise<boolean> {
   }
 }
 
-/** Baca isi strip sebagai stream. */
+/** Baca isi strip sebagai stream + tipe MIME aslinya (PNG atau JPEG). */
 export async function cloudinaryFetchAsset(
   id: string,
-): Promise<ReadableStream<Uint8Array> | null> {
+): Promise<{ stream: ReadableStream<Uint8Array>; contentType: string } | null> {
   const url = cloudinaryAssetUrl(id);
   if (!url) return null;
 
   try {
     const response = await fetch(url, { cache: "no-store" });
     if (!response.ok || !response.body) return null;
-    return response.body;
+    return {
+      stream: response.body,
+      contentType: response.headers.get("content-type") ?? "image/png",
+    };
   } catch {
     return null;
   }

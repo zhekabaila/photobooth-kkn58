@@ -349,8 +349,8 @@ export function CaptureScreen({
       ) : null}
 
       <p className="text-xs">
-        Spasi = mulai / lanjut · Esc = batal sesi · Foto tidak dikirim ke mana
-        pun.
+        Spasi = mulai / lanjut · Esc = batal sesi · Foto hanya keluar kalau
+        kamu bagikan.
       </p>
     </div>
   );

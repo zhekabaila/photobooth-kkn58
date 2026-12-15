@@ -104,14 +104,16 @@ Alur:
    `origin` = alamat yang bisa dibuka HP (`localhost` diganti IP LAN).
 2. **Mode `local`:** `POST /api/share` dengan body PNG mentah. Server menyimpan
    ke SQLite dan mengembalikan `{ id, url, filename, expiresAt }`.
-3. **Mode `cloudinary`:** browser membuat `id` (`newStripId`), minta tanda
-   tangan ke `POST /api/share/sign` (divalidasi pola id + `expiresAt` harus
-   ±1 jam dari "sekarang + 24 jam"), lalu `POST multipart` ke
+3. **Mode `cloudinary`:** browser membuat `id` (`newStripId`), menyiapkan file
+   lewat `stripUploadFile()` (PNG kalau ≤ 9,5 MB, kalau tidak JPEG terkompresi
+   lalu perkecil resolusi bila perlu), minta tanda tangan ke
+   `POST /api/share/sign` (divalidasi pola id + `expiresAt` harus ±1 jam dari
+   "sekarang + 24 jam"), lalu `POST multipart` ke
    `api.cloudinary.com/v1_1/<cloud>/image/upload`. Function Vercel tidak pernah
    menerima file, jadi batas body ±4,5 MB tidak berlaku.
-4. `GET /api/share/<id>` mem-proxy PNG dari Cloudinary (`?download=1` menambah
-   `Content-Disposition: attachment`). `GET /api/share/<id>/qr` mengirim QR SVG
-   (`qrcode`) berisi URL strip.
+4. `GET /api/share/<id>` mem-proxy file dari Cloudinary (`?download=1` menambah
+   `Content-Disposition: attachment`, ekstensi mengikuti `Content-Type` PNG/JPEG).
+   `GET /api/share/<id>/qr` mengirim QR SVG (`qrcode`) berisi URL strip.
 5. Penerima membuka `/s/<id>`: server component mengecek metadata, menampilkan
    strip, tombol **Unduh foto**, dan jam kedaluwarsa.
 
@@ -126,9 +128,11 @@ Detail yang perlu dijaga:
   tanpa SDK (cukup `node:crypto`).
 - `publicOrigin()` mengganti `localhost` dengan IPv4 LAN (`192.168.x.x`, …) supaya
   link bisa dibuka HP; di Vercel memakai `x-forwarded-host`.
-- Batas 24 MB; PNG 2000×6000 biasanya 3–8 MB.
+- Batas 24 MB di mode lokal. Di Cloudinary batasnya 10 MB per file (free plan),
+  jadi klien mengompres PNG > 9,5 MB ke JPEG (`src/lib/strip-upload.ts`). URL
+  baca Cloudinary ditulis tanpa ekstensi supaya berlaku untuk PNG maupun JPEG.
 - Dibutuhkan Node.js >= 24 (`node:sqlite`, masih flag experimental — peringatan
-  di terminal aman diabaikan).
+  di terminal diabaikan).
 - QR hanya dibuat setelah tombol ditekan, jadi strip sesi biasa tidak menyentuh
   disk. Auto reset 90 detik dijeda selama QR tampil.
 

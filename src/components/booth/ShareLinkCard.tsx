@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { canvasToPngBlob } from "@/lib/download";
 import { newStripId, STRIP_TTL_MS } from "@/lib/strip-id";
+import { stripUploadFile } from "@/lib/strip-upload";
 
 const EXPIRY = new Intl.DateTimeFormat("id-ID", {
   day: "numeric",
@@ -155,22 +156,20 @@ export function ShareLinkCard({
     setError(null);
 
     try {
-      const blob = await canvasToPngBlob(canvas);
       const { mode, maxBytes, origin } = await shareMode();
       setMode(mode);
-      if (blob.size > maxBytes) {
-        throw new Error("Foto terlalu besar untuk dibagikan.");
-      }
 
       if (mode === "cloudinary") {
-        // Vercel: PNG diunggah browser langsung ke Cloudinary, jadi tidak kena
+        // Vercel: file diunggah browser langsung ke Cloudinary, jadi tidak kena
         // batas body function (±4,5 MB) dan tidak mampir ke server kita.
+        // PNG 12 MB ditolak Cloudinary (maks 10 MB), jadi dikompres dulu di sini.
         const expiresAt = Date.now() + STRIP_TTL_MS;
         const id = newStripId(expiresAt);
+        const upload = await stripUploadFile(canvas, maxBytes);
         const signed = await signUpload(id);
 
         const form = new FormData();
-        form.set("file", blob, `${id}.png`);
+        form.set("file", upload.blob, `${id}.${upload.ext}`);
         form.set("api_key", signed.apiKey);
         form.set("timestamp", String(signed.timestamp));
         form.set("folder", signed.folder);
@@ -197,6 +196,11 @@ export function ShareLinkCard({
           expiresAt,
         });
       } else {
+        const blob = await canvasToPngBlob(canvas);
+        if (blob.size > maxBytes) {
+          throw new Error("Foto terlalu besar untuk dibagikan.");
+        }
+
         const response = await fetch("/api/share", {
           method: "POST",
           headers: { "content-type": "image/png" },

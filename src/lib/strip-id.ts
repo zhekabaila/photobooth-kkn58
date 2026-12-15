@@ -8,6 +8,14 @@ export const STRIP_TTL_MS = 24 * 60 * 60 * 1000;
 /** Satu PNG 2000×6000 biasanya 3–8 MB; 24 MB masih aman untuk satu strip. */
 export const MAX_STRIP_BYTES = 24 * 1024 * 1024;
 
+/** Cloudinary free plan menolak file > 10 MiB ("File size too large"). */
+export const CLOUDINARY_MAX_BYTES = 10 * 1024 * 1024;
+/**
+ * Target unggah di bawah batas Cloudinary, ada margin 512 KB. Klien mengompres
+ * strip (JPEG, lalu perkecil resolusi) sampai ukurannya di bawah angka ini.
+ */
+export const CLOUDINARY_UPLOAD_LIMIT = CLOUDINARY_MAX_BYTES - 512 * 1024;
+
 const ID_PATTERN = /^[a-z0-9]{6,12}-[A-Za-z0-9_-]{8,24}$/;
 
 function randomToken(bytes = 9): string {
