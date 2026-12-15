@@ -4,7 +4,7 @@ export const EVENT = {
   village: "Desa Sindangraja",
   university: "Universitas Siliwangi",
   occasion: "SAPA - Sahabat Peduli Anti Bullying",
-  school: "SMA Islam Miftahul Qur'an",
+  school: "SMP Islam Miftahul Qur'an",
   date: "15 Desember 2026",
   tagline: "Stop Bullying, Start Respect",
 };
